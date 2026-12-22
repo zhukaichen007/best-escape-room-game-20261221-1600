@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Salt &amp; Starlight — The Keeper's Study</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="wrap">
+  <section id="stage" aria-label="Escape room game stage">
+    <canvas id="room" width="1280" height="720"></canvas>
+
+    <header id="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-name">Salt &amp; Starlight</span>
+        <span class="brand-sub">the keeper's study</span>
+      </div>
+      <div class="meters" role="status" aria-label="Game status">
+        <span class="meter" title="Elapsed time"><label>TIME</label><strong id="m-time">00:00</strong></span>
+        <span class="meter" title="Clicks and actions"><label>MOVES</label><strong id="m-moves">0</strong></span>
+        <span class="meter" title="Locks opened"><label>LOCKS</label><strong id="m-locks">0 / 3</strong></span>
+        <span class="meter" title="Hints remaining"><label>HINTS</label><strong id="m-hints">6</strong></span>
+      </div>
+      <nav class="top-actions" aria-label="Game controls">
+        <button id="btn-hint" type="button" title="Ask for a hint (H)">Hint</button>
+        <button id="btn-sound" type="button" title="Toggle sound (M)" aria-pressed="true">Sound on</button>
+        <button id="btn-pause" type="button" title="Pause (P)">Pause</button>
+        <button id="btn-restart" type="button" title="Restart the room">Restart</button>
+      </nav>
+    </header>
+
+    <div id="tooltip" hidden></div>
+
+    <section id="narration" aria-live="polite">
+      <div id="narr-title">The study door clicks shut behind you.</div>
+      <p id="narr-text">Somewhere beyond the glass, the lamp is dark and the tide is turning. Find a way out before the rocks find another ship.</p>
+    </section>
+
+    <section id="inventory" aria-label="Inventory">
+      <span class="inv-label">INVENTORY</span>
+      <div id="inv-slots"></div>
+      <span id="inv-hint">Click an item to select it, then click where to use it.</span>
+    </section>
+
+    <div id="toast" hidden></div>
+
+    <!-- Intro -->
+    <div class="overlay" id="overlay-intro">
+      <div class="card intro-card">
+        <div class="eyebrow">A ONE-ROOM ESCAPE · EST. ONE STORMY NIGHT</div>
+        <h1>Salt &amp; Starlight</h1>
+        <h2>The Keeper's Study</h2>
+        <p class="story">
+          Old keeper Elias Wren vanished at dusk, leaving his study locked from the
+          inside and the great lamp unlit. You came up the cliff path to warn him
+          about the gale — and the heavy oak door swung shut behind you.
+        </p>
+        <p class="story">
+          Three locks stand between you and the night air. Everything you need is
+          in this room, and at least one clue is hiding in plain sight.
+        </p>
+        <div class="howto">
+          <div><strong>Look</strong><span>Move the mouse — named things can be examined.</span></div>
+          <div><strong>Take &amp; use</strong><span>Click to collect. Select an inventory item, then click its target.</span></div>
+          <div><strong>Think</strong><span>Codes come from clues in the room. Press <kbd>H</kbd> for a hint, <kbd>Esc</kbd> to close panels.</span></div>
+        </div>
+        <button id="btn-start" class="primary" type="button">Begin — the tide won't wait</button>
+        <p class="fineprint">Keyboard + mouse · sound on for creaks and clockwork · no timers punish you, but your grade remembers.</p>
+      </div>
+    </div>
+
+    <!-- Examine / reading panel -->
+    <div class="overlay" id="overlay-examine" hidden>
+      <div class="card examine-card" role="dialog" aria-modal="true" aria-labelledby="ex-title">
+        <div class="eyebrow" id="ex-eyebrow">EXAMINE</div>
+        <h3 id="ex-title">Something</h3>
+        <div id="ex-art" aria-hidden="true"></div>
+        <p id="ex-text"></p>
+        <div class="card-actions">
+          <button id="ex-action" class="primary" type="button" hidden>Take it</button>
+          <button id="ex-close" type="button">Step back <kbd>Esc</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keypad safe -->
+    <div class="overlay" id="overlay-keypad" hidden>
+      <div class="card keypad-card" role="dialog" aria-modal="true" aria-labelledby="kp-title">
+        <div class="eyebrow">IRON WALL SAFE · FOUR DIGITS</div>
+        <h3 id="kp-title">The safe listens for a number</h3>
+        <div id="kp-display" aria-live="polite"><span>·</span><span>·</span><span>·</span><span>·</span></div>
+        <p id="kp-feedback">Brass buttons, worn smooth. Type with your keyboard or click.</p>
+        <div id="kp-grid"></div>
+        <div class="card-actions">
+          <button id="kp-clear" type="button">Clear</button>
+          <button id="kp-close" type="button">Step back <kbd>Esc</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Symbol dial cabinet -->
+    <div class="overlay" id="overlay-dial" hidden>
+      <div class="card dial-card" role="dialog" aria-modal="true" aria-labelledby="dial-title">
+        <div class="eyebrow">GLASS CABINET · THREE DIALS</div>
+        <h3 id="dial-title">Turn each dial to its sign</h3>
+        <p id="dial-feedback">Wave, star, moon, shell, gull, anchor — six signs on every ring. Click a dial (or use ← → and ↑ ↓) to turn it.</p>
+        <div id="dial-row"></div>
+        <div class="card-actions">
+          <button id="dial-try" class="primary" type="button">Try the latch</button>
+          <button id="dial-close" type="button">Step back <kbd>Esc</kbd></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause -->
+    <div class="overlay" id="overlay-pause" hidden>
+      <div class="card small-card" role="dialog" aria-modal="true">
+        <div class="eyebrow">HELD BREATH</div>
+        <h3>Paused</h3>
+        <p>The gale waits outside. The clock in here, oddly, does not tick at all.</p>
+        <div class="card-actions column">
+          <button id="btn-resume" class="primary" type="button">Keep looking</button>
+          <button id="btn-restart2" type="button">Restart the room</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Win -->
+    <div class="overlay" id="overlay-win" hidden>
+      <div class="card win-card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+        <div class="eyebrow">THE DOOR SWINGS WIDE</div>
+        <h3 id="win-title">Out into the salt air</h3>
+        <p class="story">
+          The iron key turns like it remembers you. Cold wind, wet stone, and —
+          far below — the first grey light on the water. You relight the lamp
+          on your way down. Whatever took Elias Wren, it did not take the light.
+        </p>
+        <div id="win-stats"></div>
+        <div id="win-grade"></div>
+        <div class="card-actions">
+          <button id="btn-again" class="primary" type="button">Play again</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <footer id="foot">
+    <span>Salt &amp; Starlight — an original one-room escape. Everything is drawn and sounded in code; nothing is loaded from the network.</span>
+    <span><kbd>H</kbd> hint · <kbd>M</kbd> mute · <kbd>P</kbd> pause · <kbd>Esc</kbd> close</span>
+  </footer>
+</main>
+<script src="src/audio.js"></script>
+<script src="src/art.js"></script>
+<script src="src/data.js"></script>
+<script src="src/main.js"></script>
+</body>
+</html>
